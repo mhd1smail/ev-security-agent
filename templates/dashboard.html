@@ -1,7 +1,7 @@
 ﻿<!DOCTYPE html>
 <html>
 <head>
-    <title>EV Security Agent - Live Monitor</title>
+    <title>EV Security Agent - ARP + AI Detection</title>
     <style>
         body { 
             font-family: 'Segoe UI', Arial, sans-serif; 
@@ -11,7 +11,51 @@
             margin: 0;
             padding: 20px;
         }
-        h1 { color: #00ff88; margin-bottom: 30px; }
+        h1 { color: #00ff88; margin-bottom: 10px; }
+        .subtitle { color: #888; margin-bottom: 30px; font-size: 14px; }
+        
+        .control-panel {
+            max-width: 700px;
+            margin: 20px auto;
+            padding: 20px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            border: 2px solid #00ff88;
+        }
+        .control-panel h3 { margin-top: 0; color: #00ff88; }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+        
+        .control-btn {
+            padding: 12px 24px;
+            border: 2px solid;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+            background: transparent;
+            color: white;
+        }
+        
+        .btn-auto { border-color: #00d4ff; color: #00d4ff; }
+        .btn-auto:hover, .btn-auto.active { background: #00d4ff; color: #1a1a2e; }
+        
+        .btn-normal { border-color: #00ff88; color: #00ff88; }
+        .btn-normal:hover, .btn-normal.active { background: #00ff88; color: #1a1a2e; }
+        
+        .btn-fod { border-color: #ffaa00; color: #ffaa00; }
+        .btn-fod:hover, .btn-fod.active { background: #ffaa00; color: #1a1a2e; }
+        
+        .btn-dos { border-color: #ff0040; color: #ff0040; }
+        .btn-dos:hover, .btn-dos.active { background: #ff0040; color: white; }
+        
         .status-box { 
             padding: 40px; 
             margin: 20px auto; 
@@ -31,8 +75,8 @@
             50% { opacity: 0.7; box-shadow: 0 0 40px #ff0040; } 
         }
         .metric { 
-            font-size: 20px; 
-            margin: 15px; 
+            font-size: 18px; 
+            margin: 12px; 
             padding: 10px;
             background: rgba(255,255,255,0.1);
             border-radius: 8px;
@@ -44,21 +88,89 @@
         }
         .alert #confidence { color: #ff0040; }
         #alert { font-size: 28px; font-weight: bold; }
+        
+        .mode-indicator {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0,212,255,0.2);
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .arp-status {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,0,64,0.1);
+            border-radius: 8px;
+            border: 2px solid #ff0040;
+        }
+        .arp-clean {
+            background: rgba(0,255,136,0.1);
+            border-color: #00ff88;
+        }
     </style>
 </head>
 <body>
     <h1>🔋 EV Wireless Charging Security Agent</h1>
+    <div class='subtitle'>Phase 1: AI + ARP Spoofing Detection System</div>
+    
+    <div class='control-panel'>
+        <h3>🎮 Attack Simulation Control</h3>
+        <div class='btn-group'>
+            <button class='control-btn btn-auto active' onclick='setMode("auto")'>🔄 Auto Mode</button>
+            <button class='control-btn btn-normal' onclick='setMode("normal")'>✓ Normal Only</button>
+            <button class='control-btn btn-fod' onclick='setMode("fod")'>⚡ FOD Attack</button>
+            <button class='control-btn btn-dos' onclick='setMode("dos")'>💥 DoS Attack</button>
+        </div>
+        <div class='mode-indicator'>Current Mode: <strong id='currentMode'>Auto</strong></div>
+    </div>
+    
     <div id='statusBox' class='status-box safe'>
         <div class='metric'>Status: <span id='alert'>✓ Safe</span></div>
-        <div class='metric'>Power: <span id='power'>0</span> kW</div>
+        <div class='metric'>Power Draw: <span id='power'>0</span> kW</div>
         <div class='metric'>Temperature: <span id='temp'>0</span>°C</div>
         <div class='metric'>Packet Loss: <span id='packet_loss'>0</span>%</div>
         <div class='metric'>AI Confidence: <span id='confidence'>0</span>%</div>
-        <div class='metric'>Attack Type: <span id='attack_type'>None</span></div>
+        <div class='metric'>Detected Attack: <span id='attack_type'>None</span></div>
         <div class='metric'>Time: <span id='time'>--:--:--</span></div>
+        
+        <div id='arpBox' class='arp-status arp-clean'>
+            <strong>🛡️ ARP Spoofing Monitor:</strong> <span id='arp_message'>Scanning...</span>
+        </div>
     </div>
     
     <script>
+        let currentMode = 'auto';
+        
+        async function setMode(mode) {
+            try {
+                const response = await fetch('/api/set_mode', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({mode: mode})
+                });
+                
+                if (response.ok) {
+                    currentMode = mode;
+                    
+                    document.querySelectorAll('.control-btn').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    document.querySelector('.btn-' + mode).classList.add('active');
+                    
+                    const modeNames = {
+                        'auto': 'Auto (Random Attacks)',
+                        'normal': 'Normal Operation',
+                        'fod': 'FOD Sensor Spoofing',
+                        'dos': 'WiFi DoS Attack'
+                    };
+                    document.getElementById('currentMode').textContent = modeNames[mode];
+                }
+            } catch (err) {
+                console.error('Error setting mode:', err);
+            }
+        }
+        
         setInterval(async () => {
             try {
                 const res = await fetch('/api/status');
@@ -71,12 +183,21 @@
                 document.getElementById('confidence').textContent = data.confidence;
                 document.getElementById('attack_type').textContent = data.attack_type;
                 document.getElementById('time').textContent = data.timestamp;
+                document.getElementById('arp_message').textContent = data.arp_message;
                 
                 const box = document.getElementById('statusBox');
+                const arpBox = document.getElementById('arpBox');
+                
                 if (data.status === 'ANOMALY') {
                     box.className = 'status-box alert';
+                    if (data.arp_attack) {
+                        arpBox.className = 'arp-status';
+                    } else {
+                        arpBox.className = 'arp-status arp-clean';
+                    }
                 } else {
                     box.className = 'status-box safe';
+                    arpBox.className = 'arp-status arp-clean';
                 }
             } catch (err) {
                 console.error('Error fetching status:', err);
